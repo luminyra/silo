@@ -51,6 +51,7 @@ type Error struct {
 	RequestID  string // x-amz-request-id, for support requests
 }
 
+// Error returns the key, S3 error code, HTTP status and message on one line, such as "silo: photos/a.jpg: NoSuchKey (404)".
 func (e *Error) Error() string {
 	s := "silo: "
 	if e.Key != "" {
