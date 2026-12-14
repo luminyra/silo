@@ -1,4 +1,4 @@
-<img align="right" src="https://images.luminyra.dev/luminyra/github/silo/logo.webp" alt="A storage silo." width="96" height="96">
+<img align="right" src="https://images.luminyra.dev/luminyra/github/silo/logo.webp" alt="An ivory storage silo with a teal roof and a brass ladder." width="96" height="96">
 
 # silo
 
@@ -99,6 +99,8 @@ type Settings struct {
 That reads `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`, `STORAGE_SESSION_TOKEN` and `STORAGE_PATH_STYLE`. The secret key and session token are tagged `secret:"true"`, so `conf.Redact` and the flag help hide them. `Config.Validate` reports a malformed endpoint, region or bucket name when the configuration loads, and `New` also reports missing required settings. `Client`, `Retry` and `Now` are set in code.
 
 ### Let a client upload directly
+
+<p align="center"><a href="https://images.luminyra.dev/luminyra/github/silo/demo.webp"><img src="https://images.luminyra.dev/luminyra/github/silo/demo.webp" alt="The server signs a URL. The client uses it to upload an object directly to storage with PUT." width="760"></a></p>
 
 ```go
 put, err := storage.PresignPut(key, size, 10*time.Minute, silo.PutOptions{
