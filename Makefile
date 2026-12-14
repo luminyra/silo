@@ -14,7 +14,7 @@ define in_modules
 endef
 
 .DEFAULT_GOAL := help
-.PHONY: help fmt fmt-check tidy build vet fix test race cover fuzz bench examples integration check clean
+.PHONY: help fmt fmt-check tidy build vet fix test race cover fuzz bench integration check clean
 
 help: ## List the available targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "  %-12s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -40,8 +40,11 @@ build: ## Build the module
 vet: ## Run go vet
 	$(call in_modules,$(GO) vet ./...)
 
-fix: ## Show the modernizations go fix would apply
-	$(call in_modules,$(GO) fix -diff ./...)
+fix: ## Fail if go fix would change a file in any module (the CI gate)
+	@status=0; for mod in $$(find . -name go.mod -not -path './.git/*' | sort); do \
+		dir=$$(dirname "$$mod"); out=$$(cd "$$dir" && $(GO) fix -diff ./...); \
+		if [ -n "$$out" ]; then printf '%s\n' "$$out"; status=1; fi; \
+	done; exit $$status
 
 test: ## Run the tests, including the AWS signature examples
 	$(call in_modules,$(GO) test -count=1 ./...)
@@ -61,13 +64,11 @@ fuzz: ## Fuzz object key encoding for FUZZTIME
 bench: ## Run benchmarks (BENCH=regexp, COUNT=runs) and save them to bench.txt
 	$(GO) test -run='^$$' -bench='$(BENCH)' -benchmem -count=$(COUNT) . > bench.txt && cat bench.txt
 
-examples: ## Check example output
-	$(GO) test -count=1 -run='^Example' ./...
 
 integration: ## Run the client against a disposable MinIO container
 	GO="$(GO)" ./integration.sh
 
-check: fmt-check tidy build vet cover fuzz examples ## Run the same checks as CI
+check: fmt-check tidy build vet fix cover fuzz ## Run the same checks as CI
 
 clean: ## Remove files created by cover and bench
 	rm -f coverage.out bench.txt
