@@ -1,4 +1,4 @@
-<img align="right" src="https://images.luminyra.dev/luminyra/github/silo/logo.webp" alt="An ivory storage silo with a teal roof and a brass ladder." width="96" height="96">
+<img align="right" src="https://images.luminyra.dev/luminyra/github/silo/logo-v4.webp" alt="A grain silo with a blue roof." width="96" height="96">
 
 # silo
 
@@ -15,7 +15,7 @@ silo stores objects in S3-compatible storage, such as Amazon S3, Cloudflare R2 a
 - **Small and checked.** One `Config` that `conf` fills from the environment with the secrets hidden, typed errors that match `errors.Is`, retries through `resil`, and signatures verified against the examples in the S3 documentation.
 
 <p align="center">
-  <img src="https://images.luminyra.dev/luminyra/github/silo/cover.webp" alt="A row of grain silos." width="640">
+  <img src="https://images.luminyra.dev/luminyra/github/silo/cover-v4.webp" alt="Two grain silos share an overhead loading structure." width="640">
 </p>
 
 ## Contents
@@ -100,7 +100,7 @@ That reads `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCE
 
 ### Let a client upload directly
 
-<p align="center"><a href="https://images.luminyra.dev/luminyra/github/silo/demo.webp"><img src="https://images.luminyra.dev/luminyra/github/silo/demo.webp" alt="The server signs a URL. The client uses it to upload an object directly to storage with PUT." width="760"></a></p>
+<p align="center"><a href="https://images.luminyra.dev/luminyra/github/silo/demo-v4.webp"><img src="https://images.luminyra.dev/luminyra/github/silo/demo-v4.webp" alt="The app server signs a URL. The client sends file bytes directly to object storage with PUT." width="760"></a></p>
 
 ```go
 put, err := storage.PresignPut(key, size, 10*time.Minute, silo.PutOptions{
