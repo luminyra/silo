@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
+Released as `v0.1.0`.
+
 ### Added
 
 - AWS Signature Version 4 for S3 on the standard library, verified against the header, presigned URL and POST policy examples in the S3 API Reference.
