@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
+project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- AWS Signature Version 4 for S3 on the standard library, verified against the header, presigned URL and POST policy examples in the S3 API Reference.
+- `Config` and `New` for one bucket on Amazon S3, Cloudflare R2, MinIO or another S3-compatible service, with path-style or virtual-hosted addressing, session tokens and tags for github.com/luminyra/conf.
+- Presigned PUT, GET, HEAD and DELETE URLs; a PUT can fix the size, content type, metadata and SHA-256 checksum, and a GET can override response headers. `Attachment` builds a Content-Disposition for any file name.
+- Presigned POST forms with a key or key prefix, a content type and a size range.
+- `Put`, `Get` with ranges and conditions, `Head`, `Delete`, `Copy`, and `List` as an iterator over ListObjectsV2 pages.
+- Multipart uploads with `CreateUpload`, `PutPart`, `PresignPart`, `Parts`, `Complete` and `Abort`.
+- `*Error` with the S3 error code, matching `ErrNotFound`, `ErrNoSuchBucket`, `ErrAccessDenied`, `ErrPreconditionFailed` and `ErrNotModified`; retries of transient failures with github.com/luminyra/resil.
+- Requires Go 1.27 or later.
