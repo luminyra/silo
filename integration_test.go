@@ -15,7 +15,7 @@ import (
 )
 
 // TestIntegration runs the client against a real S3-compatible service.
-// integration.sh starts SeaweedFS and sets SILO_ENDPOINT, SILO_ACCESS_KEY_ID
+// scripts/integration.sh starts SeaweedFS and sets SILO_ENDPOINT, SILO_ACCESS_KEY_ID
 // and SILO_SECRET_ACCESS_KEY. To test MinIO, R2 or S3, set those yourself,
 // with SILO_BUCKET naming an existing bucket, SILO_REGION (auto for R2),
 // SILO_PATH_STYLE=false for virtual-hosted addressing and SILO_NO_POST=1

@@ -62,7 +62,7 @@ bench: ## Run benchmarks (BENCH=regexp, COUNT=runs) and save them to bench.txt
 
 
 integration: ## Run the client against a disposable MinIO container
-	GO="$(GO)" ./integration.sh
+	GO="$(GO)" ./scripts/integration.sh
 
 check: fmt-check tidy build vet fix cover fuzz ## Run the same checks as CI
 

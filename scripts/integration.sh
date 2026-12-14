@@ -4,7 +4,7 @@
 # Set SILO_ENDPOINT and the other SILO_* variables to test another service
 # instead, such as MinIO, R2 or S3; see integration_test.go.
 set -eu
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 server=
 config=
 cleanup() {
