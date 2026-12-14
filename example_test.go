@@ -1,7 +1,11 @@
 package silo_test
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -190,4 +194,109 @@ func ExampleUpload() {
 	// PUT true
 	// PUT true
 	// 2 parts: c3-2
+}
+
+// A signed PUT that the service accepts only for this exact body, content
+// type and metadata. The checksum is the Base64 SHA-256 of the body.
+func ExampleClient_PresignPut() {
+	storage, err := silo.New(silo.Config{
+		Endpoint:        "https://0123abcd.r2.cloudflarestorage.com",
+		Region:          "auto",
+		Bucket:          "chat-media",
+		AccessKeyID:     "AKIDEXAMPLE",
+		SecretAccessKey: "secret",
+		Now:             fixedClock,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	body := []byte("%PDF-1.7 quarterly report")
+	sum := sha256.Sum256(body)
+	link, err := storage.PresignPut("rooms/42/report.pdf", int64(len(body)), 10*time.Minute, silo.PutOptions{
+		ContentType:    "application/pdf",
+		Metadata:       map[string]string{"uploader": "alice", "room": "42"},
+		ChecksumSHA256: base64.StdEncoding.EncodeToString(sum[:]),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(link.Method, link.Expires.Format(time.RFC3339))
+	fmt.Println(link.Header)
+	// Output:
+	// PUT 2026-12-14T09:10:00Z
+	// map[Content-Length:25 Content-Type:application/pdf X-Amz-Checksum-Sha256:jdV/SGVgQh20UIPueqentvI8rNX5BViWUahki2x5qa4= X-Amz-Meta-Room:42 X-Amz-Meta-Uploader:alice]
+}
+
+// A browser form that uploads a file of at most 5 MiB under a room's prefix,
+// with the file's own name as the key. The policy in the form carries both
+// limits, and the service enforces them.
+func ExampleClient_PresignPost() {
+	storage, err := silo.New(silo.Config{
+		Endpoint:        "http://localhost:9000",
+		Bucket:          "chat-media",
+		AccessKeyID:     "minioadmin",
+		SecretAccessKey: "minioadmin",
+		Now:             fixedClock,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	form, err := storage.PresignPost(15*time.Minute, silo.PostPolicy{
+		KeyPrefix: "rooms/42/",
+		MaxSize:   5 << 20,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(form.URL)
+	fmt.Println("key:", form.Fields["key"])
+
+	raw, err := base64.StdEncoding.DecodeString(form.Fields["policy"])
+	if err != nil {
+		log.Fatal(err)
+	}
+	var policy struct {
+		Conditions []json.RawMessage `json:"conditions"`
+	}
+	if err := json.Unmarshal(raw, &policy); err != nil {
+		log.Fatal(err)
+	}
+	for _, c := range policy.Conditions {
+		if bytes.Contains(c, []byte("content-length-range")) || bytes.Contains(c, []byte("starts-with")) {
+			fmt.Println(string(c))
+		}
+	}
+	// Output:
+	// http://localhost:9000/chat-media/
+	// key: rooms/42/${filename}
+	// ["content-length-range",0,5242880]
+	// ["starts-with","$key","rooms/42/"]
+}
+
+// Put stores the body and returns the object's ETag. The content type is
+// sent with the request, so the service stores it with the object.
+func ExampleClient_Put() {
+	seen := make(chan string, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen <- r.Method + " " + r.Header.Get("Content-Type")
+		w.Header().Set("ETag", `"3f9c0e"`)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+	storage, err := silo.New(silo.Config{Endpoint: srv.URL, Bucket: "chat-media", AccessKeyID: "k", SecretAccessKey: "s"})
+	if err != nil {
+		log.Fatal(err)
+	}
+	logo := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>`)
+	etag, err := storage.Put(context.Background(), "rooms/42/logo.svg", bytes.NewReader(logo), int64(len(logo)), silo.PutOptions{
+		ContentType: "image/svg+xml",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("etag:", etag)
+	fmt.Println("request:", <-seen)
+	// Output:
+	// etag: 3f9c0e
+	// request: PUT image/svg+xml
 }
