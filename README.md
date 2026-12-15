@@ -92,7 +92,7 @@ The struct tags let `conf` load the settings:
 
 ```go
 type Settings struct {
-	Storage silo.Config `yaml:"storage" env:"STORAGE"`
+	Storage silo.Config `toml:"storage" env:"STORAGE"`
 }
 ```
 

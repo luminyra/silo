@@ -18,7 +18,7 @@ import (
 const DefaultRegion = "us-east-1"
 
 // Config locates a bucket and the credentials to reach it. Its tags let
-// github.com/luminyra/conf and YAML decoders fill it; nest it in a
+// github.com/luminyra/conf and TOML decoders fill it; nest it in a
 // service's configuration under env:"STORAGE" to read STORAGE_ENDPOINT,
 // STORAGE_SECRET_ACCESS_KEY and so on. Client, Retry and Now are set in
 // code.
@@ -26,29 +26,29 @@ type Config struct {
 	// Endpoint is the S3 API URL, such as
 	// https://<account>.r2.cloudflarestorage.com or http://localhost:9000.
 	// Empty means AWS: https://s3.<region>.amazonaws.com.
-	Endpoint string `yaml:"endpoint" json:"endpoint" env:"ENDPOINT" usage:"S3 API URL; empty for AWS S3 in the region"`
+	Endpoint string `toml:"endpoint" json:"endpoint" env:"ENDPOINT" usage:"S3 API URL; empty for AWS S3 in the region"`
 	// Region is the signing region. Empty means us-east-1. R2 uses auto.
-	Region string `yaml:"region" json:"region" env:"REGION" default:"us-east-1" usage:"signing region; auto for Cloudflare R2"`
+	Region string `toml:"region" json:"region" env:"REGION" default:"us-east-1" usage:"signing region; auto for Cloudflare R2"`
 	// Bucket holds the objects.
-	Bucket string `yaml:"bucket" json:"bucket" env:"BUCKET" required:"true" usage:"bucket name"`
+	Bucket string `toml:"bucket" json:"bucket" env:"BUCKET" required:"true" usage:"bucket name"`
 	// AccessKeyID and SecretAccessKey sign every request.
-	AccessKeyID     string `yaml:"access_key_id" json:"access_key_id" env:"ACCESS_KEY_ID" required:"true" usage:"access key ID"`
-	SecretAccessKey string `yaml:"secret_access_key" json:"secret_access_key" env:"SECRET_ACCESS_KEY" required:"true" secret:"true" usage:"secret access key"`
+	AccessKeyID     string `toml:"access_key_id" json:"access_key_id" env:"ACCESS_KEY_ID" required:"true" usage:"access key ID"`
+	SecretAccessKey string `toml:"secret_access_key" json:"secret_access_key" env:"SECRET_ACCESS_KEY" required:"true" secret:"true" usage:"secret access key"`
 	// SessionToken accompanies temporary credentials, such as from AWS STS.
-	SessionToken string `yaml:"session_token" json:"session_token" env:"SESSION_TOKEN" secret:"true" usage:"session token of temporary credentials"`
+	SessionToken string `toml:"session_token" json:"session_token" env:"SESSION_TOKEN" secret:"true" usage:"session token of temporary credentials"`
 	// PathStyle addresses the bucket in the path, host/bucket/key, rather
 	// than in the host name, bucket.host/key. MinIO usually needs it. An
 	// endpoint that is an IP address or localhost always uses it.
-	PathStyle bool `yaml:"path_style" json:"path_style" env:"PATH_STYLE" usage:"put the bucket in the URL path instead of the host name"`
+	PathStyle bool `toml:"path_style" json:"path_style" env:"PATH_STYLE" usage:"put the bucket in the URL path instead of the host name"`
 
 	// Client sends requests. Nil means http.DefaultClient. Use a client
 	// without a Timeout for large objects and bound calls with contexts.
-	Client *http.Client `yaml:"-" json:"-"`
+	Client *http.Client `toml:"-" json:"-"`
 	// Retry retries requests that failed transiently. Nil means the zero
 	// resil.Retry: three attempts. Set Attempts to 1 to turn retries off.
-	Retry *resil.Retry `yaml:"-" json:"-"`
+	Retry *resil.Retry `toml:"-" json:"-"`
 	// Now supplies the signing time. Nil uses time.Now.
-	Now func() time.Time `yaml:"-" json:"-"`
+	Now func() time.Time `toml:"-" json:"-"`
 }
 
 var bucketName = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`)
