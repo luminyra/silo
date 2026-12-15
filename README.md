@@ -1,4 +1,4 @@
-<img align="right" src="https://images.luminyra.dev/luminyra/github/silo/logo-v4.webp" alt="A grain silo with a blue roof." width="96" height="96">
+<img align="right" src="https://images.luminyra.dev/luminyra/github/silo/logo-v5.webp" alt="A storage silo with a parcel passing through its hatch." width="96" height="96">
 
 # silo
 
