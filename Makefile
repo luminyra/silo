@@ -61,7 +61,7 @@ bench: ## Run benchmarks (BENCH=regexp, COUNT=runs) and save them to bench.txt
 	$(GO) test -run='^$$' -bench='$(BENCH)' -benchmem -count=$(COUNT) . > bench.txt && cat bench.txt
 
 
-integration: ## Run the client against a disposable MinIO container
+integration: ## Run the client against a disposable SeaweedFS S3 gateway
 	GO="$(GO)" ./scripts/integration.sh
 
 check: fmt-check tidy build vet fix cover fuzz ## Run the same checks as CI

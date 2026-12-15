@@ -18,7 +18,7 @@ if [ -z "${SILO_ENDPOINT:-}" ]; then
 {"identities": [{"name": "silo", "credentials": [{"accessKey": "silo-test", "secretKey": "silo-test-secret"}], "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
 JSON
     server=$(docker run -d --rm -v "$config:/etc/silo:ro" -p 127.0.0.1::8333 \
-        chrislusf/seaweedfs:latest server -s3 -s3.config=/etc/silo/s3.json -dir=/data)
+        chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f server -s3 -s3.config=/etc/silo/s3.json -dir=/data)
     host=$(docker port "$server" 8333/tcp)
     attempts=60
     # The gateway answers 403 to an unsigned request once it is up.
