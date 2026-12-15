@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/luminyra/resil"
@@ -28,6 +29,19 @@ type request struct {
 	body   io.Reader // nil for none
 	size   int64     // length of body
 	hash   string    // hex SHA-256 of body; empty for UNSIGNED-PAYLOAD
+}
+
+// replayBody lets a retry wait for a transport that keeps reading after
+// RoundTrip returns. The caller retains ownership of the underlying reader.
+type replayBody struct {
+	io.Reader
+	closed chan struct{}
+	once   sync.Once
+}
+
+func (b *replayBody) Close() error {
+	b.once.Do(func() { close(b.closed) })
+	return nil
 }
 
 // maxBody bounds an XML result that is read into memory.
@@ -46,15 +60,29 @@ func (c *Client) do(ctx context.Context, r request, handle func(*http.Response) 
 			start, replay = pos, true
 		}
 	}
-	attempt := 0
+	ra, random := r.body.(io.ReaderAt)
+	var previous *replayBody
 	err := c.retry.Do(ctx, func(ctx context.Context) error {
-		attempt++
-		if attempt > 1 && r.body != nil {
-			if _, err := r.body.(io.Seeker).Seek(start, io.SeekStart); err != nil {
-				return resil.Stop(err)
+		attempt := r
+		if replay && r.size > 0 && r.body != nil {
+			if random {
+				attempt.body = io.NewSectionReader(ra, start, r.size)
+			} else {
+				if previous != nil {
+					select {
+					case <-ctx.Done():
+						return ctx.Err()
+					case <-previous.closed:
+					}
+					if _, err := r.body.(io.Seeker).Seek(start, io.SeekStart); err != nil {
+						return resil.Stop(err)
+					}
+				}
+				previous = &replayBody{Reader: r.body, closed: make(chan struct{})}
+				attempt.body = previous
 			}
 		}
-		resp, err := c.roundTrip(ctx, r)
+		resp, err := c.roundTrip(ctx, attempt)
 		if err == nil {
 			err = handle(resp)
 		}
@@ -83,7 +111,11 @@ func (c *Client) roundTrip(ctx context.Context, r request) (*http.Response, erro
 	if r.body != nil {
 		// NopCloser keeps the transport from closing the caller's reader,
 		// such as an *os.File.
-		req.Body = io.NopCloser(r.body)
+		if b, ok := r.body.(*replayBody); ok {
+			req.Body = b
+		} else {
+			req.Body = io.NopCloser(r.body)
+		}
 		req.ContentLength = r.size
 		if r.size == 0 {
 			req.Body = http.NoBody

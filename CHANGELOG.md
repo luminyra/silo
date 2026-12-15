@@ -6,6 +6,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Upload retries no longer rewind a body while the previous HTTP request is still reading it.
+
+
 ## [0.1.0] - 2026-12-14
 
 Released as `v0.1.0`.

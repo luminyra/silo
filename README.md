@@ -188,7 +188,7 @@ A failed request returns an `*Error` with the HTTP status, the S3 error code, th
 
 `ErrInvalidKey` reports an empty key, one longer than 1024 bytes or one that is not UTF-8, before any request is sent. `*Error` has no `HTTPStatus` method on purpose: a 403 from storage means the service is misconfigured, so `trans` answers 500 unless you map the error yourself, for example `ErrNotFound` to 404.
 
-Transient failures are retried with `resil.Retry`: transport errors, 429, 5xx, and the codes `SlowDown`, `RequestTimeout` and `InternalError`, including those that S3 reports inside a 200 answer to a copy or a completion. A request body is sent again only if it implements `io.Seeker`, such as `*os.File` or `*bytes.Reader`. Set `Config.Retry` to change the policy, or to `&resil.Retry{Attempts: 1}` to turn retries off.
+Transient failures are retried with `resil.Retry`: transport errors, 429, 5xx, and the codes `SlowDown`, `RequestTimeout` and `InternalError`, including those that S3 reports inside a 200 answer to a copy or a completion. A request body is sent again only if it implements `io.Seeker`, such as `*os.File` or `*bytes.Reader`. For seekable bodies with `io.ReaderAt`, each attempt reads an independent section starting at the original offset. Other seekable bodies are rewound only after the previous transport closes its request body. Set `Config.Retry` to change the policy, or to `&resil.Retry{Attempts: 1}` to turn retries off.
 
 ## How it works
 

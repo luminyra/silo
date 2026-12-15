@@ -8,7 +8,9 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -568,4 +570,58 @@ func TestRequestHeaders(t *testing.T) {
 	if strings.Contains(r.Header.Get("Authorization"), "accept-encoding") {
 		t.Error("Accept-Encoding is signed")
 	}
+}
+
+func TestRetryEarlyResponse(t *testing.T) {
+	data := bytes.Repeat([]byte("01234567"), 8<<20)
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if calls.Add(1) == 1 {
+			io.CopyN(io.Discard, r.Body, 1<<20)
+			w.WriteHeader(503)
+			io.WriteString(w, "<Error><Code>SlowDown</Code></Error>")
+			return
+		}
+		hash := sha256.New()
+		n, err := io.Copy(hash, r.Body)
+		want := sha256.Sum256(data)
+		if err != nil || n != int64(len(data)) || !bytes.Equal(hash.Sum(nil), want[:]) {
+			t.Errorf("retry read %d bytes, err %v", n, err)
+		}
+	}))
+	defer server.Close()
+	c := newFake(t).client(t, func(cfg *Config) {
+		cfg.Endpoint = server.URL
+		cfg.Retry = &resil.Retry{Attempts: 2, Delay: time.Nanosecond}
+	})
+	if _, err := c.Put(t.Context(), "large", bytes.NewReader(data), int64(len(data)), PutOptions{}); err != nil || calls.Load() != 2 {
+		t.Fatalf("calls %d, err %v", calls.Load(), err)
+	}
+}
+
+func TestRetryWaitsForTransportClose(t *testing.T) {
+	calls := 0
+	closed := make(chan struct{})
+	c := newFake(t).client(t, func(cfg *Config) {
+		cfg.Retry = &resil.Retry{Attempts: 2, Delay: time.Nanosecond}
+		cfg.Client = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			calls++
+			if calls == 1 {
+				go func() { time.Sleep(30 * time.Millisecond); close(closed); r.Body.Close() }()
+				return &http.Response{StatusCode: 503, Body: http.NoBody}, nil
+			}
+			select {
+			case <-closed:
+			default:
+				t.Error("reused body before Close")
+			}
+			defer r.Body.Close()
+			return &http.Response{StatusCode: 200, Body: http.NoBody}, nil
+		})}
+	})
+	body := struct{ io.ReadSeeker }{strings.NewReader("data")}
+	if _, err := c.Put(t.Context(), "k", body, 4, PutOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	<-closed
 }
