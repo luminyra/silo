@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-20
+
+Released as `v0.2.1`.
+
+### Fixed
+
+- A bucket name with dots over HTTPS uses path-style addressing, since in the host name it does not match the provider's wildcard certificate and TLS fails.
+- `Upload.PutPart` and `Client.Put` refuse a nil body with a positive size before sending anything. `PutPart` used to send it as an empty part; a nil body of size 0 is empty for both.
+
 ## [0.2.0] - 2026-12-16
 
 Released as `v0.2.0`.

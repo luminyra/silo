@@ -133,6 +133,13 @@ func TestMultipartErrors(t *testing.T) {
 	if _, err := u.PutPart(ctx, 1, strings.NewReader("x"), -1); err == nil {
 		t.Error("negative size accepted")
 	}
+	sent := len(f.requests)
+	if _, err := u.PutPart(ctx, 1, nil, 5); err == nil {
+		t.Error("nil body of 5 bytes accepted")
+	}
+	if len(f.requests) != sent {
+		t.Error("nil body of 5 bytes sent")
+	}
 	if err := u.Abort(ctx); err != nil {
 		t.Fatal(err)
 	}

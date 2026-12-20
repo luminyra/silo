@@ -235,12 +235,25 @@ func printable(s string, value bool) bool {
 	return true
 }
 
+// emptyBody returns body, or an empty reader for a nil body of size 0. A
+// nil body of a positive size has nothing to send and is refused.
+func emptyBody(body io.Reader, size int64, op string) (io.Reader, error) {
+	if body != nil {
+		return body, nil
+	}
+	if size > 0 {
+		return nil, fmt.Errorf("silo: %s has a nil body of %d bytes", op, size)
+	}
+	return bytes.NewReader(nil), nil
+}
+
 // Put stores size bytes from body at key and returns the object's ETag.
 // The body streams unsigned (UNSIGNED-PAYLOAD), so use HTTPS and set
 // ChecksumSHA256 for end-to-end integrity. A body that implements
 // io.Seeker, such as *os.File or *bytes.Reader, is retried after a
-// transient failure; others are sent once. For a size that is unknown in
-// advance or above 5 GiB, use CreateUpload.
+// transient failure; others are sent once. A nil body is empty, so size
+// must then be 0. For a size that is unknown in advance or above 5 GiB, use
+// CreateUpload.
 func (c *Client) Put(ctx context.Context, key string, body io.Reader, size int64, opts PutOptions) (string, error) {
 	if err := checkKey(key); err != nil {
 		return "", err
@@ -252,8 +265,8 @@ func (c *Client) Put(ctx context.Context, key string, body io.Reader, size int64
 	if err != nil {
 		return "", err
 	}
-	if body == nil {
-		body = bytes.NewReader(nil)
+	if body, err = emptyBody(body, size, "Put"); err != nil {
+		return "", err
 	}
 	header, err := c.call(ctx, request{method: http.MethodPut, key: key, header: h, body: body, size: size}, nil)
 	if err != nil {

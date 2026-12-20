@@ -146,6 +146,9 @@ func TestPutRejectsBadInput(t *testing.T) {
 	if _, err := c.Put(ctx, "k", strings.NewReader(""), -1, PutOptions{}); err == nil {
 		t.Error("negative size accepted")
 	}
+	if _, err := c.Put(ctx, "k", nil, 5, PutOptions{}); err == nil {
+		t.Error("nil body of 5 bytes accepted")
+	}
 	for _, opts := range []PutOptions{
 		{Metadata: map[string]string{"bad name": "v"}},
 		{Metadata: map[string]string{"": "v"}},

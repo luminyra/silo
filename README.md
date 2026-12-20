@@ -86,7 +86,7 @@ The zero `Config` values mean us-east-1, AWS's endpoint for the region, virtual-
 | Cloudflare R2 | `https://<account>.r2.cloudflarestorage.com` | `auto` | either |
 | MinIO | `http://localhost:9000` | `us-east-1` unless configured | `true` |
 
-An endpoint that is an IP address or `localhost` always uses path-style addressing, `host/bucket/key`. Otherwise the bucket goes in the host name, `bucket.host/key`. With virtual-hosted addressing over HTTPS, a bucket name that contains dots does not match the provider's certificate; use path style or a name without dots.
+An endpoint that is an IP address or `localhost` always uses path-style addressing, `host/bucket/key`. Otherwise the bucket goes in the host name, `bucket.host/key`. Over HTTPS, a bucket name that contains dots also uses path style, because in the host name it would not match the provider's certificate.
 
 The struct tags let `conf` load the settings:
 

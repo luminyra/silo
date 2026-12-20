@@ -38,7 +38,9 @@ type Config struct {
 	SessionToken string `toml:"session_token" json:"session_token" env:"SESSION_TOKEN" secret:"true" usage:"session token of temporary credentials"`
 	// PathStyle addresses the bucket in the path, host/bucket/key, rather
 	// than in the host name, bucket.host/key. MinIO usually needs it. An
-	// endpoint that is an IP address or localhost always uses it.
+	// endpoint that is an IP address or localhost always uses it, and so
+	// does a bucket name with dots over HTTPS, which would not match the
+	// provider's certificate in the host name.
 	PathStyle bool `toml:"path_style" json:"path_style" env:"PATH_STYLE" usage:"put the bucket in the URL path instead of the host name"`
 
 	// Client sends requests. Nil means http.DefaultClient. Use a client
@@ -145,7 +147,7 @@ func New(cfg Config) (*Client, error) {
 		scheme:    u.Scheme,
 		http:      cfg.Client,
 		now:       cfg.Now,
-		pathStyle: cfg.PathStyle || literalHost(u.Hostname()),
+		pathStyle: cfg.PathStyle || literalHost(u.Hostname()) || u.Scheme == "https" && strings.Contains(cfg.Bucket, "."),
 	}
 	if c.pathStyle {
 		c.host, c.prefix = u.Host, "/"+cfg.Bucket+"/"
@@ -168,6 +170,8 @@ func New(cfg Config) (*Client, error) {
 }
 
 // literalHost reports whether host cannot carry a bucket as a subdomain.
+// A bucket name with dots cannot either over HTTPS, because the extra labels
+// do not match the provider's wildcard certificate; New checks that apart.
 func literalHost(host string) bool {
 	return host == "localhost" || net.ParseIP(host) != nil
 }

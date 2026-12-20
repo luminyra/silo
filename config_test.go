@@ -51,6 +51,9 @@ func TestAddressing(t *testing.T) {
 		{func(c *Config) { c.Endpoint = "https://acct.r2.cloudflarestorage.com/"; c.PathStyle = true }, "https://acct.r2.cloudflarestorage.com/media/a%20b/c.jpg"},
 		{func(c *Config) { c.Endpoint = "http://localhost:9000" }, "http://localhost:9000/media/a%20b/c.jpg"},
 		{func(c *Config) { c.Endpoint = "http://[::1]:9000" }, "http://[::1]:9000/media/a%20b/c.jpg"},
+		// A dotted bucket would not match the certificate over HTTPS.
+		{func(c *Config) { c.Bucket = "media.example.com" }, "https://s3.us-east-1.amazonaws.com/media.example.com/a%20b/c.jpg"},
+		{func(c *Config) { c.Bucket = "media.example.com"; c.Endpoint = "http://storage.test" }, "http://media.example.com.storage.test/a%20b/c.jpg"},
 	} {
 		cfg := base
 		tt.edit(&cfg)
@@ -61,7 +64,7 @@ func TestAddressing(t *testing.T) {
 		if got := c.URL("a b/c.jpg"); got != tt.want {
 			t.Errorf("URL = %s, want %s", got, tt.want)
 		}
-		if c.Bucket() != "media" {
+		if c.Bucket() != cfg.Bucket {
 			t.Errorf("Bucket = %q", c.Bucket())
 		}
 	}

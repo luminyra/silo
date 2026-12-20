@@ -96,13 +96,17 @@ func (u Upload) partQuery(number int) url.Values {
 
 // PutPart uploads size bytes from body as part number, from 1 to MaxParts.
 // Uploading a number again replaces that part. Like Client.Put, it retries
-// a body that implements io.Seeker.
+// a body that implements io.Seeker, and takes a nil body as empty, of size 0.
 func (u Upload) PutPart(ctx context.Context, number int, body io.Reader, size int64) (Part, error) {
 	if err := u.check(number); err != nil {
 		return Part{}, err
 	}
 	if size < 0 {
 		return Part{}, errors.New("silo: PutPart needs the size of the part")
+	}
+	body, err := emptyBody(body, size, "PutPart")
+	if err != nil {
+		return Part{}, err
 	}
 	header, err := u.c.call(ctx, request{method: http.MethodPut, key: u.Key, query: u.partQuery(number), body: body, size: size}, nil)
 	if err != nil {
