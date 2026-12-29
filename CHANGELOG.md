@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-29
+
+Released as `v0.2.2`.
+
+### Dependencies
+
+- [`silo`](https://github.com/luminyra/silo/compare/v0.2.1...v0.2.2) updates its Go module dependencies, including `resil v0.8.1`, `veto v0.4.1`.
+
 ## [0.2.1] - 2026-12-20
 
 Released as `v0.2.1`.
