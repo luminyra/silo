@@ -37,10 +37,11 @@ vet: ## Run go vet
 	$(call in_modules,$(GO) vet ./...)
 
 fix: ## Fail if go fix would change a file in any module (the CI gate)
-	@status=0; for mod in $$(find . -name go.mod -not -path './.git/*' | sort); do \
-		dir=$$(dirname "$$mod"); out=$$(cd "$$dir" && $(GO) fix -diff ./...) || status=1; \
-		if [ -n "$$out" ]; then printf '%s\n' "$$out"; status=1; fi; \
-	done; exit $$status
+	@test -f go.mod && find . -name go.mod -not -path './.git/*' -exec sh -c ' \
+		status=0; for mod do \
+			dir=$${mod%/*}; out=$$(cd "$$dir" && $(GO) fix -diff ./...) || status=1; \
+			if [ -n "$$out" ]; then printf "%s\n" "$$out"; status=1; fi; \
+		done; exit $$status' sh {} +
 
 test: ## Run the tests, including the AWS signature examples
 	$(call in_modules,$(GO) test -count=1 ./...)
@@ -50,12 +51,18 @@ race: ## Run shuffled tests with the race detector
 
 cover: ## Run shuffled race tests and check library coverage against COVER_MIN
 	$(GO) test -race -count=1 -shuffle=on -coverpkg=. -coverprofile=coverage.out ./...
-	@total=$$($(GO) tool cover -func=coverage.out | awk '/^total:/ { sub(/%/, "", $$NF); print $$NF }'); \
-	echo "coverage: $$total% of the library package (minimum $(COVER_MIN)%)"; \
-	awk -v total="$$total" -v min="$(COVER_MIN)" 'BEGIN { exit !(total >= min) }'
+	@report=$$($(GO) tool cover -func=coverage.out) || exit 1; \
+	printf '%s\n' "$$report" | awk -v min="$(COVER_MIN)" '/^total:/ { print "coverage: " $$NF " (minimum " min "%)"; ok = ($$NF+0 >= min) } END { exit !ok }'
 
+# Discover targets in the compiled test binary. Go only warns for unmatched -fuzz.
+fuzz: export FUZZ_RUN = sh -ec 'names=$$("$$1" -test.list=^Fuzz); \
+	[ -n "$$names" ] || { echo "No fuzz targets found" >&2; exit 1; }; \
+	for name in $${FUZZ:-$$names}; do \
+		echo "$$names" | grep -Fx -- "$$name" || { echo "Unknown fuzz target $$name" >&2; exit 1; }; \
+		"$$@" -test.fuzz="^$$name$$"; \
+	done' fuzz
 fuzz: ## Fuzz object key encoding for FUZZTIME
-	$(GO) test -run='^$$' -fuzz='^FuzzObjectURL$$' -fuzztime=$(FUZZTIME) .
+	$(GO) test -exec="$$FUZZ_RUN" -run='^$$' -fuzz=. -fuzztime=$(FUZZTIME) .
 
 bench: ## Run benchmarks (BENCH=regexp, COUNT=runs) and save them to bench.txt
 	$(GO) test -run='^$$' -bench='$(BENCH)' -benchmem -count=$(COUNT) . > bench.txt && cat bench.txt
