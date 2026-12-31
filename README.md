@@ -85,6 +85,7 @@ The zero `Config` values mean us-east-1, AWS's endpoint for the region, virtual-
 | Amazon S3 | empty | the bucket's region | `false` |
 | Cloudflare R2 | `https://<account>.r2.cloudflarestorage.com` | `auto` | either |
 | MinIO | `http://localhost:9000` | `us-east-1` unless configured | `true` |
+| Alibaba Cloud OSS | `https://s3.oss-<region>.aliyuncs.com` | `<region>`, such as `cn-shanghai` | `false` |
 
 An endpoint that is an IP address or `localhost` always uses path-style addressing, `host/bucket/key`. Otherwise the bucket goes in the host name, `bucket.host/key`. Over HTTPS, a bucket name that contains dots also uses path style, because in the host name it would not match the provider's certificate.
 
@@ -123,6 +124,22 @@ form, err := storage.PresignPost(10*time.Minute, silo.PostPolicy{
 ```
 
 R2 does not support POST uploads; use `PresignPut` there.
+
+### Put a gateway in front of the storage
+
+When clients cannot reach the storage, or should not see it, set `PublicURL` to an address of your gateway:
+
+```go
+storage, err := silo.New(silo.Config{
+	Endpoint:  "https://s3.oss-cn-shanghai-internal.aliyuncs.com",
+	PublicURL: "https://files.example.com/media",
+	Region:    "cn-shanghai",
+	Bucket:    "chat-media",
+	// ...
+})
+```
+
+Presigned URLs then begin with `https://files.example.com/media/`, followed by the key. They are signed for `chat-media.s3.oss-cn-shanghai-internal.aliyuncs.com`, so the gateway sends that `Host`, drops `/media` from the path, and leaves the rest of the path, the query and the signed headers alone. It needs no credentials: the storage checks each signature.
 
 ### Share a download link
 

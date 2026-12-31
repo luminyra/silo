@@ -43,6 +43,13 @@ type Config struct {
 	// provider's certificate in the host name.
 	PathStyle bool `toml:"path_style" json:"path_style" env:"PATH_STYLE" usage:"put the bucket in the URL path instead of the host name"`
 
+	// PublicURL is where clients reach the bucket's objects, when a gateway
+	// passes them on to Endpoint, such as https://files.example.com/media. It
+	// replaces everything before the key in presigned URLs and forms, which
+	// stay signed for Endpoint: the gateway has to send the Host and the path
+	// that Endpoint expects. Empty means that clients reach Endpoint itself.
+	PublicURL string `toml:"public_url" json:"public_url" env:"PUBLIC_URL" usage:"address of the bucket behind a gateway, for presigned URLs; empty for the endpoint"`
+
 	// Client sends requests. Nil means http.DefaultClient. Use a client
 	// without a Timeout for large objects and bound calls with contexts.
 	Client *http.Client `toml:"-" json:"-"`
@@ -66,6 +73,16 @@ func (cfg Config) Validate() error {
 			}
 			if _, err := parseEndpoint(s); err != nil {
 				return veto.Fail("INVALID_ENDPOINT", "must be an http or https URL without a path, query or credentials")
+			}
+			return nil
+		}),
+		veto.Field("public_url", cfg.PublicURL, func(s string) error {
+			if s == "" {
+				return nil
+			}
+			u, err := url.Parse(s)
+			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || strings.ContainsAny(s, "?#") {
+				return veto.Fail("INVALID_PUBLIC_URL", "must be an http or https URL without a query or credentials")
 			}
 			return nil
 		}),
@@ -104,6 +121,7 @@ type Client struct {
 	scheme    string
 	host      string // host of object URLs, with the bucket when virtual-hosted
 	prefix    string // path prefix of object URLs: "/bucket/" or "/"
+	public    string // what precedes the key in presigned URLs
 	http      *http.Client
 	retry     resil.Retry
 	now       func() time.Time
@@ -153,6 +171,10 @@ func New(cfg Config) (*Client, error) {
 		c.host, c.prefix = u.Host, "/"+cfg.Bucket+"/"
 	} else {
 		c.host, c.prefix = cfg.Bucket+"."+u.Host, "/"
+	}
+	c.public = c.scheme + "://" + c.host + c.prefix
+	if cfg.PublicURL != "" {
+		c.public = strings.TrimRight(cfg.PublicURL, "/") + "/"
 	}
 	if c.http == nil {
 		c.http = http.DefaultClient

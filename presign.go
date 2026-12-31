@@ -116,9 +116,9 @@ func (c *Client) presign(method, key string, ttl time.Duration, query url.Values
 		return Presigned{}, err
 	}
 	now := c.now().UTC().Truncate(time.Second)
-	path := c.prefix + uriEncode(key, false)
-	q := c.signer.presign(method, c.host, path, query, header, now, ttl)
-	p := Presigned{Method: method, URL: c.scheme + "://" + c.host + path + "?" + q, Expires: now.Add(ttl)}
+	name := uriEncode(key, false)
+	q := c.signer.presign(method, c.host, c.prefix+name, query, header, now, ttl)
+	p := Presigned{Method: method, URL: c.public + name + "?" + q, Expires: now.Add(ttl)}
 	if len(header) > 0 {
 		p.Header = make(map[string]string, len(header))
 		for name, values := range header {
@@ -236,5 +236,5 @@ func (c *Client) PresignPost(ttl time.Duration, policy PostPolicy) (PostForm, er
 	encoded := base64.StdEncoding.EncodeToString(doc)
 	fields["policy"] = encoded
 	fields["x-amz-signature"] = c.signer.signPolicy(encoded, now)
-	return PostForm{URL: c.scheme + "://" + c.host + c.prefix, Fields: fields, Expires: now.Add(ttl)}, nil
+	return PostForm{URL: c.public, Fields: fields, Expires: now.Add(ttl)}, nil
 }

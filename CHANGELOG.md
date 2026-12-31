@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+Released as `v0.3.0`.
+
+### Added
+
+- `Config.PublicURL` puts another address in presigned URLs and forms, which stay signed for `Endpoint`. A gateway at that address can pass clients on to storage that only the inside of a network reaches.
+
 ## [0.2.2] - 2026-12-29
 
 Released as `v0.2.2`.
